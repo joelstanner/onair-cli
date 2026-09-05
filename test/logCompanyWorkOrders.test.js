@@ -3,8 +3,11 @@ const assert = require('assert');
 const {
   getWorkOrderExpectedStart,
   getWorkOrderStatus,
+  getWorkOrderAssignedCrewTableDisplay,
+  isCrewOnlyWorkOrder,
   logCompanyWorkOrders,
   matchesWorkOrderStatus,
+  WORK_ORDER_CREW_COLUMN_MAX_LENGTH,
 } = require('../bin/loggers/logCompanyWorkOrders');
 
 const aircraft = {
@@ -79,6 +82,38 @@ const activeWithStart = {
 assert.match(getWorkOrderExpectedStart(pendingWithStart), /28\/07\/2026.*13:30:00/);
 assert.strictEqual(getWorkOrderExpectedStart(activeWithStart), undefined);
 
+const crewOnlyReferenceDate = new Date('2026-09-05T12:00:00Z');
+const crewOnlyWorkOrder = {
+  Name: 'Crew availability',
+  Status: 0,
+  StartDate: '2027-09-06T12:00:00Z',
+  Aircraft: aircraft,
+  AssignedCrew: [
+    { FirstName: 'Avery', LastName: 'Stone', Role: 0 },
+    { FirstName: 'Casey', LastName: 'West', Role: 1 },
+    { FirstName: 'Rita', LastName: 'Grönholm', Role: 2 },
+    { FirstName: 'Apolonia', LastName: 'Majewska', Role: 2 },
+    { FirstName: 'Christin', LastName: 'Pfaff', Role: 2 },
+    { FirstName: 'Hidetoshi', LastName: 'Otonashi', Role: 2 },
+    { FirstName: 'Kasper', LastName: 'Szczepanski', Role: 2 },
+  ],
+};
+
+assert.strictEqual(isCrewOnlyWorkOrder(crewOnlyWorkOrder, crewOnlyReferenceDate), true);
+assert.strictEqual(isCrewOnlyWorkOrder({ ...crewOnlyWorkOrder, Name: 'Flight crew' }, crewOnlyReferenceDate), false);
+assert.strictEqual(isCrewOnlyWorkOrder({ ...crewOnlyWorkOrder, Status: 1 }, crewOnlyReferenceDate), false);
+assert.strictEqual(isCrewOnlyWorkOrder({ ...crewOnlyWorkOrder, StartDate: '2027-09-05T12:00:00Z' }, crewOnlyReferenceDate), false);
+assert.strictEqual(isCrewOnlyWorkOrder({ ...crewOnlyWorkOrder, StartDate: 'invalid' }, crewOnlyReferenceDate), false);
+
+const formattedCrew = getWorkOrderAssignedCrewTableDisplay(crewOnlyWorkOrder);
+const formattedCrewLines = formattedCrew.split('\n');
+
+assert.strictEqual(formattedCrewLines[0], 'Pilot: Avery Stone  Casey West');
+assert.ok(formattedCrewLines.slice(1).every((line) => line.startsWith('  Crew: ')));
+assert.doesNotMatch(formattedCrew, /\((Pilot|Copilot|Cabin Crew)\)/);
+assert.ok(formattedCrewLines.every((line) => line.length <= WORK_ORDER_CREW_COLUMN_MAX_LENGTH));
+assert.doesNotMatch(formattedCrew, /\//);
+
 let tableOutput = '';
 const originalConsoleLog = console.log;
 
@@ -93,5 +128,19 @@ try {
 
 assert.match(tableOutput, /Expected Start/);
 assert.match(tableOutput, /28\/07\/2026.*13:30:00/);
+
+try {
+  console.log = (value) => {
+    tableOutput = String(value);
+  };
+  logCompanyWorkOrders([crewOnlyWorkOrder], true);
+} finally {
+  console.log = originalConsoleLog;
+}
+
+assert.match(tableOutput, /Crew Assigned/);
+assert.match(tableOutput, /Pilot: Avery Stone  Casey West/);
+assert.match(tableOutput, /Crew: Rita Grönholm/);
+assert.ok(tableOutput.split('\n').every((line) => !/[ \t]+$/.test(line)));
 
 console.log(`Passed ${cases.length} status cases, status-filter cases, and expected-start display cases.`);

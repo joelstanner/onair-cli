@@ -19,6 +19,8 @@ const workOrdersHelp = getHelp([
 assert.match(workOrdersHelp, /company work-orders \[options\]/);
 assert.match(workOrdersHelp, /--aircraft-ident/);
 assert.match(workOrdersHelp, /--show-crew/);
+assert.match(workOrdersHelp, /--list-crew-only/);
+assert.match(workOrdersHelp, /--list-crew-only --aircraft-icao=C172/);
 assert.doesNotMatch(workOrdersHelp, /--merchandiseType/);
 assert.doesNotMatch(workOrdersHelp, /--need-fuel/);
 assert.doesNotMatch(workOrdersHelp, /company notifications/);

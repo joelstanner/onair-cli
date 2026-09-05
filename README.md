@@ -220,6 +220,12 @@ Optionally show assigned crew with readable names.
 
 `onair-cli company work-orders --show-crew`
 
+List only crew work orders. These have names beginning with `Crew`, an inactive status, and a start date more than one year in the future. This mode displays the assigned-crew column and can optionally be combined with `--aircraft-icao`; it cannot be combined with other work-order options. Pilot names appear after a single `Pilot:` prefix; cabin-crew names appear on indented lines with a `Crew:` prefix. Lines are limited to 145 characters and split only between crew members.
+
+`onair-cli company work-orders --list-crew-only`
+
+`onair-cli company work-orders --list-crew-only --aircraft-icao=C172`
+
 Optionally show the work order ID.
 
 `onair-cli company work-orders --work-order-id`

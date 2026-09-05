@@ -140,6 +140,32 @@ export const matchesWorkOrderStatus = (
     || normalizeWorkOrderStatus(getWorkOrderStatus(workOrder)) === normalizeWorkOrderStatus(statusFilter);
 };
 
+export const isCrewOnlyWorkOrder = (
+  workOrder: CompanyWorkOrder,
+  referenceDate = new Date()
+): boolean => {
+  const name = toStringValue(workOrder.Name);
+  const startDateValue = toStringValue(workOrder.StartDate);
+
+  if (!name?.trim().toLocaleLowerCase().startsWith('crew') || !startDateValue) {
+    return false;
+  }
+
+  if (normalizeWorkOrderStatus(getWorkOrderStatus(workOrder)) !== 'inactive') {
+    return false;
+  }
+
+  const startDate = new Date(startDateValue);
+  if (Number.isNaN(startDate.getTime())) {
+    return false;
+  }
+
+  const oneYearFromReference = new Date(referenceDate.getTime());
+  oneYearFromReference.setFullYear(oneYearFromReference.getFullYear() + 1);
+
+  return startDate > oneYearFromReference;
+};
+
 const getWorkOrderSummary = (workOrder: CompanyWorkOrder) => {
   return pickFirstString([
     workOrder.Description,
@@ -310,7 +336,15 @@ const pushDetailRow = (table: ReturnType<typeof cliTable>, label: string, value:
   table.push([chalk.green(label), displayValue]);
 };
 
-export const getWorkOrderAssignedCrew = (workOrder: CompanyWorkOrder) => {
+interface WorkOrderCrewEntry {
+  name: string;
+  display: string;
+  role: string | undefined;
+}
+
+export const WORK_ORDER_CREW_COLUMN_MAX_LENGTH = 145;
+
+const getWorkOrderCrewEntries = (workOrder: CompanyWorkOrder): WorkOrderCrewEntry[] => {
   const crewValues = [
     ...toArray(workOrder.AssignedCrew),
     ...toArray(workOrder.AssignedCrews),
@@ -319,7 +353,7 @@ export const getWorkOrderAssignedCrew = (workOrder: CompanyWorkOrder) => {
     ...toArray(workOrder.Employees),
   ];
 
-  const crewNames = crewValues
+  return crewValues
     .map((crewValue) => {
       const crewName = getCrewDisplayName(crewValue);
       if (!crewName) {
@@ -327,11 +361,54 @@ export const getWorkOrderAssignedCrew = (workOrder: CompanyWorkOrder) => {
       }
 
       const crewRole = getCrewRoleName(crewValue);
-      return crewRole ? `${crewName} (${crewRole})` : crewName;
+      return {
+        name: crewName,
+        display: crewRole ? `${crewName} (${crewRole})` : crewName,
+        role: crewRole,
+      };
     })
-    .filter((name): name is string => Boolean(name));
+    .filter((entry): entry is WorkOrderCrewEntry => typeof entry !== 'undefined');
+};
+
+const wrapCrewEntries = (
+  entries: WorkOrderCrewEntry[],
+  maxLineLength: number,
+  prefix: string
+): string[] => {
+  return entries.reduce((lines, entry) => {
+    const currentLine = lines[lines.length - 1];
+    const separator = currentLine && currentLine !== prefix ? '  ' : '';
+    const candidate = `${currentLine || prefix}${separator}${entry.name}`;
+
+    if (!currentLine || candidate.length <= maxLineLength) {
+      lines[lines.length - 1] = candidate;
+    } else {
+      lines.push(`${prefix}${entry.name}`);
+    }
+
+    return lines;
+  }, entries.length ? [prefix] : [] as string[]);
+};
+
+export const getWorkOrderAssignedCrew = (workOrder: CompanyWorkOrder) => {
+  const crewNames = getWorkOrderCrewEntries(workOrder).map((entry) => entry.display);
 
   return crewNames.length ? crewNames.join(' / ') : undefined;
+};
+
+export const getWorkOrderAssignedCrewTableDisplay = (
+  workOrder: CompanyWorkOrder,
+  maxLineLength = WORK_ORDER_CREW_COLUMN_MAX_LENGTH
+): string | undefined => {
+  const crewEntries = getWorkOrderCrewEntries(workOrder);
+  const flightCrew = crewEntries.filter((entry) => entry.role !== 'Cabin Crew');
+  const cabinCrew = crewEntries.filter((entry) => entry.role === 'Cabin Crew');
+  const lines = [
+    ...wrapCrewEntries(flightCrew, maxLineLength, 'Pilot: '),
+    ...wrapCrewEntries(cabinCrew, maxLineLength, '  Crew: '),
+  ];
+
+  return lines.length ? lines.join('\n') : undefined;
 };
 
 export const logCompanyWorkOrders = (
@@ -379,7 +456,7 @@ export const logCompanyWorkOrders = (
     row.push(getWorkOrderSummary(workOrder) || '-');
 
     if (showCrewAssigned) {
-      row.push(getWorkOrderAssignedCrew(workOrder) || '-');
+      row.push(getWorkOrderAssignedCrewTableDisplay(workOrder) || '-');
     }
 
     if (showWorkOrderId) {
@@ -389,7 +466,12 @@ export const logCompanyWorkOrders = (
     workOrderTable.push(row);
   });
 
-  console.log(workOrderTable.toString());
+  const renderedTable = workOrderTable.toString()
+    .split('\n')
+    .map((line) => line.trimEnd())
+    .join('\n');
+
+  console.log(renderedTable);
 };
 
 export const logCompanyWorkOrderDetails = (workOrder: CompanyWorkOrder) => {

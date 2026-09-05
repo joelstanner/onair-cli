@@ -14,6 +14,7 @@ import {
   logCompanyWorkOrderDetails,
   getWorkOrderAircraftIcao,
   getWorkOrderAircraftIdentifier,
+  isCrewOnlyWorkOrder,
   matchesWorkOrderStatus,
   WORK_ORDER_STATUS_FILTERS,
 } from '../loggers/logCompanyWorkOrders';
@@ -317,7 +318,7 @@ const COMPANY_HELP_CONTEXTS: Record<CompanyAction, CompanyHelpContext> = {
     ],
   },
   'work-orders': {
-    options: ['aircraft-icao', 'aircraft-ident', 'work-order-status', 'show-crew', 'work-order-id', 'work-order-detail'],
+    options: ['aircraft-icao', 'aircraft-ident', 'work-order-status', 'show-crew', 'work-order-id', 'work-order-detail', 'list-crew-only'],
     examples: [
       ['$0 company work-orders', 'List your company work orders'],
       ['$0 company work-orders --aircraft-icao=C172', 'List work orders for one aircraft ICAO'],
@@ -325,6 +326,8 @@ const COMPANY_HELP_CONTEXTS: Record<CompanyAction, CompanyHelpContext> = {
       ['$0 company work-orders --work-order-status=pending', 'List pending work orders'],
       ['$0 company work-orders --work-order-status=in-progress', 'List work orders currently in progress'],
       ['$0 company work-orders --show-crew', 'List work orders with assigned crew names'],
+      ['$0 company work-orders --list-crew-only', 'List inactive crew work orders scheduled more than one year ahead'],
+      ['$0 company work-orders --list-crew-only --aircraft-icao=C172', 'List crew work orders for one aircraft ICAO'],
       ['$0 company work-orders --work-order-id', 'List work orders including the work order ID'],
       ['$0 company work-orders --work-order-detail=WORK_ORDER_ID', 'Display details for one work order ID'],
     ],
@@ -453,6 +456,11 @@ const builder = (yargs: yargs.Argv<CommonConfig>) => {
     .option('work-order-detail', {
       'describe': 'Display detailed information for one work order ID',
       'type': 'string',
+    })
+    .option('list-crew-only', {
+      'describe': 'List only inactive Crew work orders starting more than one year from now',
+      'type': 'boolean',
+      'default': false,
     })
     .option('merchandiseType', {
       describe: 'Filter trading goods by MerchandiseType.Name',
@@ -851,10 +859,26 @@ export const companyCommand: CompanyCommand = {
           }
 
           case 'work-orders': {
-            const workOrders: CompanyWorkOrder[] = await getCompanyWorkOrders(argv['companyId'], argv['apiKey']);
+            const listCrewOnly = Boolean(argv['list-crew-only']);
             const workOrderDetailId = typeof argv['work-order-detail'] === 'string'
               ? argv['work-order-detail'].trim()
               : undefined;
+
+            if (listCrewOnly) {
+              const conflictingOptions = [
+                typeof argv['aircraft-ident'] !== 'undefined' ? '--aircraft-ident' : undefined,
+                typeof argv['work-order-status'] !== 'undefined' ? '--work-order-status' : undefined,
+                argv['show-crew'] ? '--show-crew' : undefined,
+                argv['work-order-id'] ? '--work-order-id' : undefined,
+                typeof argv['work-order-detail'] !== 'undefined' ? '--work-order-detail' : undefined,
+              ].filter((option): option is string => typeof option === 'string');
+
+              if (conflictingOptions.length) {
+                throw new Error(`--list-crew-only cannot be combined with ${conflictingOptions.join(', ')}.`);
+              }
+            }
+
+            const workOrders: CompanyWorkOrder[] = await getCompanyWorkOrders(argv['companyId'], argv['apiKey']);
 
             if (workOrderDetailId) {
               const detailedWorkOrder = workOrders.find((workOrder) => {
@@ -883,6 +907,11 @@ export const companyCommand: CompanyCommand = {
               const matchesAircraftIcao = aircraftIcaoFilter
                 ? getWorkOrderAircraftIcao(workOrder)?.toLocaleUpperCase() === aircraftIcaoFilter
                 : true;
+
+              if (listCrewOnly) {
+                return matchesAircraftIcao && isCrewOnlyWorkOrder(workOrder);
+              }
+
               const matchesAircraftIdent = aircraftIdentFilter
                 ? getWorkOrderAircraftIdentifier(workOrder)?.toLocaleUpperCase() === aircraftIdentFilter
                 : true;
@@ -893,12 +922,14 @@ export const companyCommand: CompanyCommand = {
             });
 
             if (filteredWorkOrders.length) {
-              log(chalk.greenBright.bold('Your work orders\n'));
-              logCompanyWorkOrders(filteredWorkOrders, argv['show-crew'], argv['work-order-id']);
+              log(chalk.greenBright.bold(listCrewOnly ? 'Your crew work orders\n' : 'Your work orders\n'));
+              logCompanyWorkOrders(filteredWorkOrders, listCrewOnly || argv['show-crew'], argv['work-order-id']);
             } else {
-              log(workOrders.length
-                ? 'No work orders matched the selected filters.'
-                : 'No work orders found.');
+              log(listCrewOnly
+                ? 'No crew work orders found.'
+                : workOrders.length
+                  ? 'No work orders matched the selected filters.'
+                  : 'No work orders found.');
             }
             break;
           }

@@ -22,6 +22,7 @@ export interface CompanyWorkOrder extends Record<string, unknown> {
   Name?: string;
   Title?: string;
   Category?: string;
+  StartDate?: string;
   AircraftIdentifier?: string;
   AircraftIcao?: string;
   AircraftICAO?: string;
