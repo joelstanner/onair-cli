@@ -32,6 +32,43 @@ const getAircraftTypeRecord = (workOrder: CompanyWorkOrder) => {
   return toRecord(aircraftRecord?.AircraftType) || toRecord(workOrder.AircraftType);
 };
 
+const AIRCRAFT_ICAO_NAME_PATTERNS: Array<[RegExp, string]> = [
+  [/\bV[\s-]*22\b|\bOsprey\b/i, 'V22'],
+  [/\b737[\s-]*800(?!\d)|\bB738\b/i, 'B738'],
+  [/\b757F\b/i, 'B752'],
+  [/\b767[\s-]*200(?!\d)/i, 'B762'],
+  [/\b767[\s-]*300(?!\d)/i, 'B763'],
+  [/\b767[\s-]*400(?!\d)/i, 'B764'],
+  [/\b757[\s-]*200(?!\d)/i, 'B752'],
+  [/\b757[\s-]*300(?!\d)/i, 'B753'],
+  [/\bCH[\s-]*47\b|\bChinook\b/i, 'H47'],
+  [/\bC208\b|\bGrand Caravan\b/i, 'C208'],
+  [/\bCJ4\b/i, 'C25C'],
+  [/\bDA[\s-]*62\b/i, 'DA62'],
+  [/\bDC[\s-]*8[\s-]*71(?!\d)/i, 'DC87'],
+  [/\bDC[\s-]*3\b/i, 'DC3'],
+  [/\bE195\b/i, 'E195'],
+  [/\b(?:ERJ|EMB)[\s-]*145LR\b/i, 'E145'],
+  [/\bLegacy[\s-]*650\b/i, 'E35L'],
+  [/\bLineage[\s-]*1000\b/i, 'E190'],
+  [/\bFokker[\s-]*50\b|\bF50\b/i, 'F50'],
+  [/\bMD[\s-]*11F?\b/i, 'MD11'],
+  [/\bTBM[\s-]*900\b/i, 'TBM9'],
+];
+
+const inferAircraftIcao = (aircraftType: Record<string, unknown> | undefined): string | undefined => {
+  const aircraftNames = [aircraftType?.DisplayName, aircraftType?.TypeName]
+    .map(toStringValue)
+    .filter((aircraftName): aircraftName is string => Boolean(aircraftName));
+
+  for (const aircraftName of aircraftNames) {
+    const match = AIRCRAFT_ICAO_NAME_PATTERNS.find(([pattern]) => pattern.test(aircraftName));
+    if (match) return match[1];
+  }
+
+  return undefined;
+};
+
 export const getWorkOrderAircraftDisplayName = (workOrder: CompanyWorkOrder) => {
   const aircraftType = getAircraftTypeRecord(workOrder);
 
@@ -51,7 +88,7 @@ export const getWorkOrderAircraftIcao = (workOrder: CompanyWorkOrder) => {
     aircraftType?.ICAO,
     aircraftType?.Icao,
     aircraftType?.IcaoCode,
-  ]);
+  ]) || inferAircraftIcao(aircraftType) || 'ZZZZ';
 };
 
 export const getWorkOrderAircraftIdentifier = (workOrder: CompanyWorkOrder) => {
@@ -421,6 +458,7 @@ export const logCompanyWorkOrders = (
 
   const headerRow = [
     chalk.green('Aircraft'),
+    chalk.green('ICAO'),
     chalk.green('Ident'),
     chalk.green('Status'),
   ];
@@ -445,6 +483,7 @@ export const logCompanyWorkOrders = (
     const status = getWorkOrderStatus(workOrder);
     const row = [
       getWorkOrderAircraftDisplayName(workOrder) || '-',
+      getWorkOrderAircraftIcao(workOrder),
       getWorkOrderAircraftIdentifier(workOrder) || '-',
       status || '-',
     ];

@@ -4,6 +4,7 @@ const {
   getWorkOrderExpectedStart,
   getWorkOrderStatus,
   getWorkOrderAssignedCrewTableDisplay,
+  getWorkOrderAircraftIcao,
   isCrewOnlyWorkOrder,
   logCompanyWorkOrders,
   matchesWorkOrderStatus,
@@ -13,6 +14,10 @@ const {
 const aircraft = {
   AircraftStatus: 3,
   Identifier: 'NTEST',
+  AircraftType: {
+    DisplayName: 'Cessna 172',
+    ICAO: 'C172',
+  },
 };
 
 const cases = [
@@ -67,6 +72,44 @@ assert.strictEqual(matchesWorkOrderStatus(cases[0].workOrder, 'pending'), true);
 assert.strictEqual(matchesWorkOrderStatus(cases[0].workOrder, 'in-progress'), false);
 assert.strictEqual(matchesWorkOrderStatus(cases[1].workOrder, 'in-progress'), true);
 assert.strictEqual(matchesWorkOrderStatus(cases[1].workOrder, 'In Progress'), true);
+
+[
+  ['Bell Boeing V-22 Osprey', 'V22'],
+  ['Boeing 737-800', 'B738'],
+  ['Boeing 757F', 'B752'],
+  ['Boeing 767-200', 'B762'],
+  ['Boeing 767-300 ER', 'B763'],
+  ['Boeing 767-400ER', 'B764'],
+  ['Boeing 757-200', 'B752'],
+  ['Boeing 757-300', 'B753'],
+  ['Boeing CH-47 Chinook', 'H47'],
+  ['C208 Grand Caravan', 'C208'],
+  ['Cessna CJ4 Citation', 'C25C'],
+  ['DA62', 'DA62'],
+  ['DC-8-71_v3.1', 'DC87'],
+  ['Douglas DC-3 - Long Range', 'DC3'],
+  ['Embraer E195', 'E195'],
+  ['Embraer ERJ-145LR', 'E145'],
+  ['Embraer Legacy 650', 'E35L'],
+  ['Embraer Lineage 1000', 'E190'],
+  ['Fokker50', 'F50'],
+  ['McDonnell Douglas MD-11F', 'MD11'],
+  ['TBM-900', 'TBM9'],
+].forEach(([displayName, expectedIcao]) => {
+  assert.strictEqual(getWorkOrderAircraftIcao({
+    Aircraft: { AircraftType: { DisplayName: displayName } },
+  }), expectedIcao);
+});
+assert.strictEqual(getWorkOrderAircraftIcao({
+  AircraftICAO: 'API1',
+  Aircraft: { AircraftType: { DisplayName: 'Boeing 767-300 ER' } },
+}), 'API1');
+assert.strictEqual(getWorkOrderAircraftIcao({
+  Aircraft: { AircraftType: { DisplayName: 'Unknown', TypeName: 'b738.acf' } },
+}), 'B738');
+assert.strictEqual(getWorkOrderAircraftIcao({
+  Aircraft: { AircraftType: { DisplayName: 'Unmapped Experimental Aircraft' } },
+}), 'ZZZZ');
 
 const pendingWithStart = {
   Status: 1,
@@ -127,6 +170,8 @@ try {
 }
 
 assert.match(tableOutput, /Expected Start/);
+assert.match(tableOutput, /Aircraft.*ICAO.*Ident.*Status/);
+assert.match(tableOutput, /C172/);
 assert.match(tableOutput, /28\/07\/2026.*13:30:00/);
 
 try {
