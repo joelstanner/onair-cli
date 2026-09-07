@@ -15,7 +15,7 @@ import {
   getWorkOrderAircraftIcao,
   getWorkOrderAircraftIdentifier,
   isCrewOnlyWorkOrder,
-  matchesWorkOrderStatus,
+  matchesWorkOrderStatuses,
   WORK_ORDER_STATUS_FILTERS,
 } from '../loggers/logCompanyWorkOrders';
 import { CompanyWorkOrder } from '../types/CompanyWorkOrder';
@@ -273,7 +273,7 @@ const COMPANY_HELP_CONTEXTS: Record<CompanyAction, CompanyHelpContext> = {
     ],
   },
   fbos: {
-    options: ['airport-icao', 'fbojobs', 'need-fuel', '100LL', 'Jet', 'destination-icao', 'departure-icao', 'arrival-icao', 'pending-only', 'list-destinations'],
+    options: ['airport-icao', 'fbojobs', 'need-fuel', '100LL', 'Jet', 'destination-icao', 'departure-icao', 'arrival-icao', 'pending-only', 'pending', 'list-destinations'],
     examples: [
       ['$0 company fbos', 'List your FBOs'],
       ['$0 company fbos --airport-icao=KJFK', 'List FBOs for one airport'],
@@ -318,13 +318,13 @@ const COMPANY_HELP_CONTEXTS: Record<CompanyAction, CompanyHelpContext> = {
     ],
   },
   'work-orders': {
-    options: ['aircraft-icao', 'aircraft-ident', 'work-order-status', 'show-crew', 'work-order-id', 'work-order-detail', 'list-crew-only'],
+    options: ['aircraft-icao', 'aircraft-ident', ...WORK_ORDER_STATUS_FILTERS, 'show-crew', 'work-order-id', 'work-order-detail', 'list-crew-only'],
     examples: [
       ['$0 company work-orders', 'List your company work orders'],
       ['$0 company work-orders --aircraft-icao=C172', 'List work orders for one aircraft ICAO'],
       ['$0 company work-orders --aircraft-ident=N123AB', 'List work orders for one aircraft identifier'],
-      ['$0 company work-orders --work-order-status=pending', 'List pending work orders'],
-      ['$0 company work-orders --work-order-status=in-progress', 'List work orders currently in progress'],
+      ['$0 company work-orders --pending', 'List pending work orders'],
+      ['$0 company work-orders --pending --in-progress', 'List pending or in-progress work orders'],
       ['$0 company work-orders --show-crew', 'List work orders with assigned crew names'],
       ['$0 company work-orders --list-crew-only', 'List inactive crew work orders scheduled more than one year ahead'],
       ['$0 company work-orders --list-crew-only --aircraft-icao=C172', 'List crew work orders for one aircraft ICAO'],
@@ -360,6 +360,7 @@ const getRequestedCompanyAction = (): CompanyAction | undefined => {
 };
 
 const builder = (yargs: yargs.Argv<CommonConfig>) => {
+  const requestedAction = getRequestedCompanyAction();
   const commandYargs = yargs
     .positional('action', {
       describe: 'Optional info to lookup from your company',
@@ -438,10 +439,37 @@ const builder = (yargs: yargs.Argv<CommonConfig>) => {
       'describe': 'Filter work orders by aircraft identifier (work-orders only)',
       'type': 'string',
     })
-    .option('work-order-status', {
-      'describe': 'Filter work orders by status',
-      'type': 'string',
-      'choices': [...WORK_ORDER_STATUS_FILTERS],
+    .option('inactive', {
+      'describe': 'Show only inactive work orders',
+      'type': 'boolean',
+      'default': false,
+    })
+    .option('pending', {
+      'describe': requestedAction === 'fbos'
+        ? 'Show only pending, untaken FBO jobs (fbos --fbojobs only)'
+        : 'Show only pending work orders',
+      'type': 'boolean',
+      'default': false,
+    })
+    .option('in-progress', {
+      'describe': 'Show only in-progress work orders',
+      'type': 'boolean',
+      'default': false,
+    })
+    .option('finished', {
+      'describe': 'Show only finished work orders',
+      'type': 'boolean',
+      'default': false,
+    })
+    .option('failed', {
+      'describe': 'Show only failed work orders',
+      'type': 'boolean',
+      'default': false,
+    })
+    .option('waiting', {
+      'describe': 'Show only waiting work orders',
+      'type': 'boolean',
+      'default': false,
     })
     .option('show-crew', {
       'describe': 'Display assigned crew for work orders',
@@ -525,7 +553,6 @@ const builder = (yargs: yargs.Argv<CommonConfig>) => {
     .option('pending-only', {
       describe: 'Show only pending, untaken FBO jobs (fbos --fbojobs only)',
       type: 'boolean',
-      alias: 'pending',
       default: false,
     })
     .option('list-destinations', {
@@ -544,7 +571,6 @@ const builder = (yargs: yargs.Argv<CommonConfig>) => {
       default: false,
     });
 
-  const requestedAction = getRequestedCompanyAction();
   const helpContext = requestedAction ? COMPANY_HELP_CONTEXTS[requestedAction] : undefined;
   const visibleOptions = new Set(helpContext?.options || []);
 
@@ -693,7 +719,7 @@ export const companyCommand: CompanyCommand = {
                 const arrivalIcaoFilter = typeof argv['arrival-icao'] === 'string'
                   ? argv['arrival-icao'].trim().toLocaleUpperCase()
                   : destinationIcaoFilter;
-                const pendingOnlyFilter = Boolean(argv['pending-only']);
+                const pendingOnlyFilter = Boolean(argv['pending-only'] || argv['pending']);
                 const companyFboJobs = await Promise.all(filteredFbos.map(async (fbo) => {
                   const fboJobs = await getFboJobs(fbo.Id, apiKey);
 
@@ -867,7 +893,9 @@ export const companyCommand: CompanyCommand = {
             if (listCrewOnly) {
               const conflictingOptions = [
                 typeof argv['aircraft-ident'] !== 'undefined' ? '--aircraft-ident' : undefined,
-                typeof argv['work-order-status'] !== 'undefined' ? '--work-order-status' : undefined,
+                ...WORK_ORDER_STATUS_FILTERS
+                  .filter((status) => Boolean(argv[status]))
+                  .map((status) => `--${status}`),
                 argv['show-crew'] ? '--show-crew' : undefined,
                 argv['work-order-id'] ? '--work-order-id' : undefined,
                 typeof argv['work-order-detail'] !== 'undefined' ? '--work-order-detail' : undefined,
@@ -899,9 +927,7 @@ export const companyCommand: CompanyCommand = {
             const aircraftIdentFilter = typeof argv['aircraft-ident'] === 'string'
               ? argv['aircraft-ident'].trim().toLocaleUpperCase()
               : undefined;
-            const workOrderStatusFilter = typeof argv['work-order-status'] === 'string'
-              ? argv['work-order-status'].trim()
-              : undefined;
+            const workOrderStatusFilters = WORK_ORDER_STATUS_FILTERS.filter((status) => Boolean(argv[status]));
 
             const filteredWorkOrders = workOrders.filter((workOrder) => {
               const matchesAircraftIcao = aircraftIcaoFilter
@@ -918,7 +944,7 @@ export const companyCommand: CompanyCommand = {
 
               return matchesAircraftIcao
                 && matchesAircraftIdent
-                && matchesWorkOrderStatus(workOrder, workOrderStatusFilter);
+                && matchesWorkOrderStatuses(workOrder, workOrderStatusFilters);
             });
 
             if (filteredWorkOrders.length) {

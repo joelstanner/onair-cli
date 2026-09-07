@@ -177,6 +177,14 @@ export const matchesWorkOrderStatus = (
     || normalizeWorkOrderStatus(getWorkOrderStatus(workOrder)) === normalizeWorkOrderStatus(statusFilter);
 };
 
+export const matchesWorkOrderStatuses = (
+  workOrder: CompanyWorkOrder,
+  statusFilters: readonly string[]
+): boolean => {
+  return statusFilters.length === 0
+    || statusFilters.some((statusFilter) => matchesWorkOrderStatus(workOrder, statusFilter));
+};
+
 export const isCrewOnlyWorkOrder = (
   workOrder: CompanyWorkOrder,
   referenceDate = new Date()

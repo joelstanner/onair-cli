@@ -8,6 +8,7 @@ const {
   isCrewOnlyWorkOrder,
   logCompanyWorkOrders,
   matchesWorkOrderStatus,
+  matchesWorkOrderStatuses,
   WORK_ORDER_CREW_COLUMN_MAX_LENGTH,
 } = require('../bin/loggers/logCompanyWorkOrders');
 
@@ -72,6 +73,9 @@ assert.strictEqual(matchesWorkOrderStatus(cases[0].workOrder, 'pending'), true);
 assert.strictEqual(matchesWorkOrderStatus(cases[0].workOrder, 'in-progress'), false);
 assert.strictEqual(matchesWorkOrderStatus(cases[1].workOrder, 'in-progress'), true);
 assert.strictEqual(matchesWorkOrderStatus(cases[1].workOrder, 'In Progress'), true);
+assert.strictEqual(matchesWorkOrderStatuses(cases[0].workOrder, []), true);
+assert.strictEqual(matchesWorkOrderStatuses(cases[0].workOrder, ['finished', 'pending']), true);
+assert.strictEqual(matchesWorkOrderStatuses(cases[1].workOrder, ['finished', 'pending']), false);
 
 [
   ['Bell Boeing V-22 Osprey', 'V22'],

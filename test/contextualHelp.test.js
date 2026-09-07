@@ -21,6 +21,10 @@ assert.match(workOrdersHelp, /--aircraft-ident/);
 assert.match(workOrdersHelp, /--show-crew/);
 assert.match(workOrdersHelp, /--list-crew-only/);
 assert.match(workOrdersHelp, /--list-crew-only --aircraft-icao=C172/);
+['inactive', 'pending', 'in-progress', 'finished', 'failed', 'waiting'].forEach((status) => {
+  assert.match(workOrdersHelp, new RegExp(`--${status}\\b`));
+});
+assert.doesNotMatch(workOrdersHelp, /--work-order-status/);
 assert.doesNotMatch(workOrdersHelp, /--merchandiseType/);
 assert.doesNotMatch(workOrdersHelp, /--need-fuel/);
 assert.doesNotMatch(workOrdersHelp, /company notifications/);
@@ -31,5 +35,10 @@ assert.match(tradingGoodsAliasHelp, /company trading-goods \[options\]/);
 assert.match(tradingGoodsAliasHelp, /--merchandiseType/);
 assert.match(tradingGoodsAliasHelp, /--summary/);
 assert.doesNotMatch(tradingGoodsAliasHelp, /--show-crew/);
+
+const fboHelp = getHelp(['company', 'fbos', '--help']);
+
+assert.match(fboHelp, /--pending-only/);
+assert.match(fboHelp, /--pending\b/);
 
 console.log('contextualHelp tests passed');

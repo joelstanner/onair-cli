@@ -208,13 +208,17 @@ Optionally filter by the aircraft's human-readable identifier. Matching is case-
 
 `onair-cli company work-orders --aircraft-ident=N123AB`
 
-Optionally filter by status. Available values are `inactive`, `pending`, `in-progress`, `finished`, `failed`, and `waiting`.
+Optionally filter by status with `--inactive`, `--pending`, `--in-progress`, `--finished`, `--failed`, or `--waiting`. Multiple status flags can be combined; a work order matching any selected status is displayed. If no status flag is supplied, all work orders are displayed.
 
-`onair-cli company work-orders --work-order-status=pending`
+`onair-cli company work-orders --pending`
 
 Status filtering can be combined with the aircraft filters.
 
-`onair-cli company work-orders --aircraft-ident=N123AB --work-order-status=in-progress`
+`onair-cli company work-orders --aircraft-ident=N123AB --in-progress`
+
+Multiple statuses can also be displayed together.
+
+`onair-cli company work-orders --pending --waiting`
 
 Optionally show assigned crew with readable names.
 
