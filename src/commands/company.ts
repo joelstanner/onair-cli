@@ -326,8 +326,9 @@ const COMPANY_HELP_CONTEXTS: Record<CompanyAction, CompanyHelpContext> = {
       ['$0 company work-orders --pending', 'List pending work orders'],
       ['$0 company work-orders --pending --in-progress', 'List pending or in-progress work orders'],
       ['$0 company work-orders --show-crew', 'List work orders with assigned crew names'],
-      ['$0 company work-orders --list-crew-only', 'List inactive crew work orders scheduled more than one year ahead'],
-      ['$0 company work-orders --list-crew-only --aircraft-icao=C172', 'List crew work orders for one aircraft ICAO'],
+        ['$0 company work-orders --list-crew-only', 'List inactive crew work orders scheduled more than one year ahead'],
+        ['$0 company work-orders --list-crew-only --aircraft-icao=C172', 'List crew work orders for one aircraft ICAO'],
+        ['$0 company work-orders --list-crew-only --aircraft-ident=N123AB', 'List crew work orders for one aircraft identifier'],
       ['$0 company work-orders --work-order-id', 'List work orders including the work order ID'],
       ['$0 company work-orders --work-order-detail=WORK_ORDER_ID', 'Display details for one work order ID'],
     ],
@@ -892,7 +893,6 @@ export const companyCommand: CompanyCommand = {
 
             if (listCrewOnly) {
               const conflictingOptions = [
-                typeof argv['aircraft-ident'] !== 'undefined' ? '--aircraft-ident' : undefined,
                 ...WORK_ORDER_STATUS_FILTERS
                   .filter((status) => Boolean(argv[status]))
                   .map((status) => `--${status}`),
@@ -935,7 +935,11 @@ export const companyCommand: CompanyCommand = {
                 : true;
 
               if (listCrewOnly) {
-                return matchesAircraftIcao && isCrewOnlyWorkOrder(workOrder);
+                const matchesAircraftIdent = aircraftIdentFilter
+                  ? getWorkOrderAircraftIdentifier(workOrder)?.toLocaleUpperCase() === aircraftIdentFilter
+                  : true;
+
+                return matchesAircraftIcao && matchesAircraftIdent && isCrewOnlyWorkOrder(workOrder);
               }
 
               const matchesAircraftIdent = aircraftIdentFilter

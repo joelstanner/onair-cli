@@ -21,6 +21,7 @@ assert.match(workOrdersHelp, /--aircraft-ident/);
 assert.match(workOrdersHelp, /--show-crew/);
 assert.match(workOrdersHelp, /--list-crew-only/);
 assert.match(workOrdersHelp, /--list-crew-only --aircraft-icao=C172/);
+assert.match(workOrdersHelp, /--list-crew-only --aircraft-ident=N123AB/);
 ['inactive', 'pending', 'in-progress', 'finished', 'failed', 'waiting'].forEach((status) => {
   assert.match(workOrdersHelp, new RegExp(`--${status}\\b`));
 });
