@@ -132,7 +132,7 @@ This supports pagination showing 20 flights per page, i.e.
 
 ### Company FBOs
 
-List your company FBOs, including fuel, fuel selling status and tied down/hanger space.
+List your company FBOs, including airport size, fuel, fuel selling status and tied down/hangar space.
 
 `onair-cli company fbos`
 

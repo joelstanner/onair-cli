@@ -12,6 +12,7 @@ export const logCompanyFbos = (companyFbos: Fbo[]): void => {
 
   fboTable.push([
     chalk.green('Airport'),
+    chalk.green('Size'),
     chalk.green('Name'),
     chalk.green('100LL'),
     chalk.green('Sell'),
@@ -26,6 +27,7 @@ export const logCompanyFbos = (companyFbos: Fbo[]): void => {
   companyFbos.forEach((Fbo) => {
     fboTable.push([
       Fbo.Airport.ICAO,
+      Fbo.Airport.Size,
       Fbo.Name,
       formatWholeNumber(Fbo.Fuel100LLQuantity) + '/' + formatWholeNumber(Fbo.Fuel100LLCapacity),
       Fbo.AllowFuel100LLSelling ? `✅ ${Fbo.Fuel100LLSellPrice}` : '❌',
