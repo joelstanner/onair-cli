@@ -294,6 +294,7 @@ export const logCompanyFboJobs = (companyFboJobs: CompanyFboJobs[]): void => {
       const detailTable = cliTable();
       detailTable.push([
         chalk.green('Actions'),
+        chalk.green('Human Req.'),
         chalk.green('Current'),
         chalk.green('To'),
         chalk.green(`Logistic Query (${formatShortId(jobWithAirports.Id)})`),
@@ -307,6 +308,7 @@ export const logCompanyFboJobs = (companyFboJobs: CompanyFboJobs[]): void => {
       routeGroups.forEach((group) => {
         detailTable.push([
           'F',
+          group.humanOnly ? 'Yes' : 'No',
           group.current,
           group.destination,
           truncate(group.descriptions.join(', '), 72),
