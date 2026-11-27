@@ -31,7 +31,7 @@ import {
 } from '../loggers/logCompanyFleet';
 import { logCompanyFbos } from '../loggers/logCompanyFbos';
 import { logCompanyFboJobDestinations, logCompanyFboJobs } from '../loggers/logCompanyFboJobs';
-import { logCompanyJobs } from '../loggers/logCompanyJobs';
+import { logCompanyJobs, logCompletedJobs } from '../loggers/logCompanyJobs';
 import { logCompanyIncome } from '../loggers/logCompanyIncome';
 import { AccountLookup, CashFlowPaymentEntry, logCompanyCashFlow, logCompanyCashFlowPayments } from '../loggers/logCompanyCashFlow';
 import { logCompanyNotifications } from '../loggers/logCompanyNotifications';
@@ -287,8 +287,11 @@ const COMPANY_HELP_CONTEXTS: Record<CompanyAction, CompanyHelpContext> = {
     ],
   },
   jobs: {
-    options: [],
-    examples: [['$0 company jobs', 'List your pending jobs']],
+    options: ['completed'],
+    examples: [
+      ['$0 company jobs', 'List your pending jobs'],
+      ['$0 company jobs --completed', 'List your completed jobs and payments'],
+    ],
   },
   income: {
     options: ['days'],
@@ -444,6 +447,10 @@ const builder = (yargs: yargs.Argv<CommonConfig>) => {
       'describe': 'Show only inactive work orders',
       'type': 'boolean',
       'default': false,
+    })
+    .option('completed', {
+      describe: 'List completed company jobs',
+      type: 'boolean',
     })
     .option('pending', {
       'describe': requestedAction === 'fbos'
@@ -754,7 +761,18 @@ export const companyCommand: CompanyCommand = {
           }
 
           case 'jobs': {
-            const companyJobs: Job[] = await getCompanyJobs(argv['companyId'], argv['apiKey']);
+            const completed = Boolean(argv['completed']);
+            const companyJobs: Job[] = await getCompanyJobs(argv['companyId'], argv['apiKey'], completed);
+
+            if (completed) {
+              if (companyJobs.length) {
+                log(chalk.greenBright.bold('Your Completed Jobs\n'));
+                logCompletedJobs(companyJobs);
+              } else {
+                log('No completed jobs.');
+              }
+              break;
+            }
 
             if (companyJobs.length) {
               log(chalk.greenBright.bold('Your Pending Jobs\n'));

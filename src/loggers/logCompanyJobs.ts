@@ -139,3 +139,17 @@ export const logCompanyJobs = (companyJobs: Job[]): void => {
 
 
 }
+
+export const logCompletedJobs = (jobs: Job[]): void => {
+  const table = cliTable();
+  table.push(['Job ID', 'Description', 'Pay (Cr)', 'RealPay (Cr)']);
+  for (const job of jobs) {
+    table.push([
+      job.Id,
+      job.Description || job.MissionType?.ShortName || '—',
+      job.Pay ?? '—',
+      job.RealPay ?? '—',
+    ]);
+  }
+  console.log(table.toString());
+};

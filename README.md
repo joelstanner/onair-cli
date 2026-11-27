@@ -174,6 +174,10 @@ List your company's pending jobs
 
 `onair-cli company jobs`
 
+List completed jobs with the API’s Pay and RealPay amounts in credits.
+
+`onair-cli company jobs --completed`
+
 ### Company Cashflow
 
 Display your company's cashflow, including current cash, last report amount and cashflow entries.
