@@ -1,4 +1,5 @@
-import axios, { AxiosRequestConfig } from 'axios';
+import { AxiosRequestConfig } from 'axios';
+import axios from './onAirHttp';
 
 import { CompanyWorkOrder } from '../types/CompanyWorkOrder';
 
@@ -37,6 +38,7 @@ export const getCompanyWorkOrders = async (companyId: string, apiKey: string) =>
 
       throw new Error(response.data.Error || 'Work orders were not returned by the API');
     } catch (e) {
+      if (e.response?.data?.Error) throw e;
       lastError = e as Error;
     }
   }

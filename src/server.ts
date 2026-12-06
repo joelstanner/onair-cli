@@ -1,14 +1,15 @@
+import './api/onAirHttp';
 import 'dotenv/config';
 import express from 'express';
 import path from 'path';
-import OnAirApi, { OnAirApiConfig, Company, Flight, Fbo, Job } from 'onair-api';
+import OnAirApi, { Company, Flight, Fbo, Job } from 'onair-api';
 
 import { getCompanyWorkOrders } from './api/getCompanyWorkOrders';
 
 const app = express();
 const port = process.env.PORT ? Number(process.env.PORT) : 8081;
 
-const getOnAirConfig = (): OnAirApiConfig => {
+const getOnAirConfig = () => {
   const apiKey = process.env.ONAIR_API_KEY;
   const world = process.env.ONAIR_WORLD;
   const companyId = process.env.COMPANY_ID;

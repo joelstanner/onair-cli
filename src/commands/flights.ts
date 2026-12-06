@@ -1,6 +1,6 @@
 import yargs, { BuilderCallback, CommandModule } from 'yargs';
 import chalk from 'chalk';
-import OnAirApi, { OnAirApiConfig, Flight } from 'onair-api';
+import OnAirApi, { Flight } from 'onair-api';
 
 import { CommonConfig } from '../utils/commonTypes';;
 import { logFlights } from '../loggers/logFlights';
@@ -33,7 +33,7 @@ export const flightsCommand: FlightsCommand = {
         throw new Error('Credentials missing or not provided');
       }
 
-      const config: OnAirApiConfig = { apiKey: argv['apiKey'], world: argv['world'] }
+      const config = { apiKey: argv['apiKey'], world: argv['world'] }
       const api = new OnAirApi(config);
 
       const page = typeof argv['page'] === 'undefined' || argv['page'] < 1 ? 1 : argv['page'];
@@ -56,6 +56,7 @@ export const flightsCommand: FlightsCommand = {
 
       console.log(chalk.grey('\nGood Day'));
     } catch (e) {
+      process.exitCode = 1;
       console.error(chalk.bold.red(e.message))
     }
   }

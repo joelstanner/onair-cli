@@ -1,6 +1,6 @@
 import yargs, { BuilderCallback, CommandModule } from 'yargs';
 import chalk from 'chalk';
-import OnAirApi, { OnAirApiConfig, Member, VirtualAirline } from 'onair-api';
+import OnAirApi, { Member, VirtualAirline } from 'onair-api';
 
 import { CommonConfig } from '../utils/commonTypes';;
 import { logVirtualAirline } from '../loggers/logVirtualAirline';
@@ -33,7 +33,7 @@ export const vaCommand: VACommand = {
         throw new Error('vaID not set, run save-creds and specify a vaId, first.');
       }
 
-      const config: OnAirApiConfig = { apiKey: argv['apiKey'], world: argv['world'], vaId: argv['vaId'] };
+      const config = { apiKey: argv['apiKey'], world: argv['world'], vaId: argv['vaId'] };
       const api = new OnAirApi(config);
 
       if (typeof argv['action'] === 'undefined') {
@@ -59,6 +59,7 @@ export const vaCommand: VACommand = {
 
       log(chalk.grey('\nGood Day'));
     } catch (e) {
+      process.exitCode = 1;
       console.error(chalk.bold.red(e.message))
     }
   }

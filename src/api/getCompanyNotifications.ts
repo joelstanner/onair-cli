@@ -1,4 +1,4 @@
-import axios from 'axios';
+import axios from './onAirHttp';
 
 export interface CompanyNotification {
   Id: string;

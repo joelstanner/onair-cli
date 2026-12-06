@@ -1,4 +1,5 @@
-import axios, { AxiosRequestConfig } from 'axios';
+import { AxiosRequestConfig } from 'axios';
+import axios from './onAirHttp';
 import https from 'https';
 
 const onAirHttpsAgent = new https.Agent({

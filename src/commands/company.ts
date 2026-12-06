@@ -1,6 +1,6 @@
 import yargs, { BuilderCallback, CommandModule } from 'yargs';
 import chalk from 'chalk';
-import OnAirApi, { OnAirApiConfig, Company, Aircraft, Flight, Fbo, Job, IncomeStatement, CashFlow, BalanceSheet, Account } from 'onair-api';
+import OnAirApi, { Company, Aircraft, Flight, Fbo, Job, IncomeStatement, CashFlow, BalanceSheet, Account } from 'onair-api';
 
 import { getCompanyFbos } from '../api/getCompanyFbos';
 import { getCompanyJobs } from '../api/getCompanyJobs';
@@ -621,7 +621,7 @@ export const companyCommand: CompanyCommand = {
         throw new Error('Credentials missing or not provided');
       }
 
-      const config: OnAirApiConfig = { apiKey: argv['apiKey'], world: argv['world'], companyId: argv['companyId'] };
+      const config = { apiKey: argv['apiKey'], world: argv['world'], companyId: argv['companyId'] };
       const api = new OnAirApi(config);
 
       if (typeof argv['action'] === 'undefined') {
@@ -1015,6 +1015,7 @@ export const companyCommand: CompanyCommand = {
 
       log(chalk.grey('\nGood Day'));
     } catch (e) {
+      process.exitCode = 1;
       console.error(chalk.bold.red(e.message))
     }
   }

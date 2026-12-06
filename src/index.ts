@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import './api/onAirHttp';
 import yargs from 'yargs';
 import { hideBin } from 'yargs/helpers';
 import chalk from 'chalk';
@@ -13,9 +14,8 @@ import { config } from './utils/config';
 import { aircraftCommand } from './commands/aircraft';
 import { flightsCommand } from './commands/flights';
 import { flightCommand } from './commands/flight';
+import { regularRoutesCommand } from './commands/regularRoutes';
 import { vaCommand } from './commands/virtualAirline';
-
-console.log(chalk.bgWhite.blackBright.bold(`\n CLI for OnAir Company v${config.packageJson.version} \n`));
 
 yargs(hideBin(process.argv))
   .option('apiKey', {
@@ -38,6 +38,9 @@ yargs(hideBin(process.argv))
     global: true,
     describe: 'Your Virtual Airline ID (not to be confused with Company ID orAPI key)'
   })
+  .middleware(argv => {
+    if (argv._[0] !== 'regular-routes') console.log(chalk.bgWhite.blackBright.bold(`\n CLI for OnAir Company v${config.packageJson.version} \n`));
+  })
   .middleware(getCreds)
   .command(saveCredsCommand)
   .command(deleteCredsCommand)
@@ -47,6 +50,7 @@ yargs(hideBin(process.argv))
   .command(flightsCommand)
   .command(flightCommand)
   .command(vaCommand)
+  .command(regularRoutesCommand)
   .demandCommand()
   .wrap(yargs.terminalWidth())
   .parse()

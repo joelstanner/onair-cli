@@ -56,6 +56,22 @@ Get summary information on your company. **Note:** You must specify or have prev
 
 `onair-cli company`
 
+### Regular routes
+
+The company API key selects the airline. These commands print the API's JSON `Content` to stdout. Use the `Id` inside a route's `Flights` array when changing a dated flight.
+
+```sh
+onair-cli regular-routes list
+onair-cli regular-routes list --status Pending
+onair-cli regular-routes pilots
+onair-cli regular-routes override <flightId> '{"FlyInSim":true}'
+onair-cli regular-routes clear-override <flightId>
+```
+
+The optional status filter accepts `Pending`, `InProgress`, `Completed`, `Error`, and `Canceled`. For the last two commands, replace `<flightId>` with the dated flight UUID.
+
+**Each override replaces the whole override for that flight.** Include every setting you want to keep. Supported fields are `FlyInSim` (true for simulator, false for AI), `AircraftId`, `PilotId`, `CopilotId`, and `FlightAttendantIds` (an array of UUIDs). Omitted fields inherit the recurring route's settings. `clear-override` restores all route defaults. OnAir allows changes to pending or errored flights.
+
 ### Company Notifications
 
 Display your company's notifications.
